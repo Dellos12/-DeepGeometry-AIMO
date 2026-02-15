@@ -1,0 +1,33 @@
+# --- Datasets e Binários Pesados (Kaggle/HDF5) ---
+data/*.csv
+data/*.h5
+data/*.sha256
+!data/latent_space/.gitkeep
+
+# --- Checkpoints de Treinamento ---
+data/latent_space/*.params
+data/latent_space/*.states
+
+# --- Python & Cache ---
+__pycache__/
+*.py[cod]
+.anaconda/
+.conda/
+.ipynb_checkpoints/
+
+# --- OpenFrameworks & Compilação C++ ---
+visualizer/menbrana_IA/bin/
+visualizer/menbrana_IA/obj/
+visualizer/menbrana_IA/Makefile
+visualizer/menbrana_IA/config.make
+visualizer/menbrana_IA/addons.make
+*.o
+*.d
+*.so
+*.a
+
+# --- Logs e Capturas de Tela ---
+*.log
+screenshot_*.png
+visualizer/menbrana_IA/bin/data/*.png
+
