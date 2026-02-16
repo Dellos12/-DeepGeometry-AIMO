@@ -134,14 +134,13 @@
 		"OF_ROOT": "${workspaceFolder}/../../..",
 		"PROJECT_ADDON_INCLUDES": [],
 		"PROJECT_EXTRA_INCLUDES": [
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxGui/src",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/libs",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/libs/oscpack",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/libs/oscpack/src",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/libs/oscpack/src/ip",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/libs/oscpack/src/ip/posix",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/libs/oscpack/src/osc",
-			"${workspaceRoot}/../../../openFrameworks/addons/ofxOsc/src"
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/libs",
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/libs/oscpack",
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/libs/oscpack/src",
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/libs/oscpack/src/ip",
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/libs/oscpack/src/ip/posix",
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/libs/oscpack/src/osc",
+			"${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc/src"
 		]
 	},
 	"version": 4

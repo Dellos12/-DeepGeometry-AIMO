@@ -7,10 +7,7 @@
 			"path": "${workspaceRoot}/../../../../libs/openFrameworks"
 		},
 		{
-			"path": "${workspaceRoot}/../../../../openFrameworks/addons/ofxGui"
-		},
-		{
-			"path": "${workspaceRoot}/../../../../openFrameworks/addons/ofxOsc"
+			"path": "${workspaceRoot}/../../../../../openFrameworks/addons/ofxOsc"
 		}
 	],
 	"openFrameworksProjectGeneratorVersion": "0.103.0",

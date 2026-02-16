@@ -2,7 +2,7 @@
 
 //--------------------------------------------------------------
 void ofApp::setup(){
- ofSetFrameRate(60);
+    ofSetFrameRate(60);
     ofBackground(0);
     ofEnableSmoothing();
     
@@ -18,7 +18,7 @@ void ofApp::setup(){
 
 //--------------------------------------------------------------
 void ofApp::update(){
-    // 1. ROTAÇÃO E ESCALONAMENTO DO AMBIENTE
+     // 1. ROTAÇÃO E ESCALONAMENTO DO AMBIENTE
     rotationY += 0.2f;
     ofVec3f mainScale(360, 320, 360); // Volume da Membrana Neural
 
@@ -163,6 +163,7 @@ void ofApp::draw(){
     ofDisableDepthTest();
 }
 
+
 //--------------------------------------------------------------
 void ofApp::exit(){
 
@@ -170,17 +171,17 @@ void ofApp::exit(){
 
 //--------------------------------------------------------------
 void ofApp::keyPressed(int key){
-     if(key == 's' || key == 'S'){
+
+}
+
+//--------------------------------------------------------------
+void ofApp::keyReleased(int key){
+    if(key == 's' || key == 'S'){
         // Gera um nome de arquivo baseado no tempo para não sobrescrever
         string fileName = "screenshot_" + ofGetTimestampString() + ".png";
         ofSaveScreen(fileName);
         ofLogNotice() << "--- 📸 Captura de Tela Salva: " << fileName << " ---";
     }
-}
-
-//--------------------------------------------------------------
-void ofApp::keyReleased(int key){
-
 }
 
 //--------------------------------------------------------------

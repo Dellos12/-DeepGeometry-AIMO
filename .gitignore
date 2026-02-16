@@ -13,21 +13,20 @@ __pycache__/
 *.py[cod]
 .anaconda/
 .conda/
-.ipynb_checkpoints/
 
-# --- OpenFrameworks & Compilação C++ ---
+# --- OpenFrameworks (Rastrear apenas Scripts de Inteligência) ---
 visualizer/menbrana_IA/bin/
 visualizer/menbrana_IA/obj/
-visualizer/menbrana_IA/Makefile
-visualizer/menbrana_IA/config.make
-visualizer/menbrana_IA/addons.make
 *.o
 *.d
 *.so
 *.a
+# GARANTIR QUE ESTES NÃO SEJAM IGNORADOS:
+!visualizer/menbrana_IA/Makefile
+!visualizer/menbrana_IA/config.make
+!visualizer/menbrana_IA/addons.make
 
 # --- Logs e Capturas de Tela ---
 *.log
 screenshot_*.png
-visualizer/menbrana_IA/bin/data/*.png
 
