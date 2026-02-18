@@ -13,63 +13,25 @@ O sistema foi treinado utilizando dados de competições matemáticas internacio
     ```
 *   **Arquivo Principal:** `external_df.csv` (Deve ser movido para a pasta `/data` antes de rodar o `manifold_preper.py`).
 
+## 🛠️ Configuração do Ambiente (Conda + Pip)
 
-
-🚀 Estrutura de Diretórios
-Para construir a árvore do projeto via terminal:
-
-Arquitetura do Diretório:
-
-bash
-
-mkdir -p DeepField_Project/{core,telemetry,visualizer/src,data/latent_space} && \
-touch DeepField_Project/core/{__init__,model,manifold_preper,ricci_engine,oscillator,mock_gen,trainer}.py && \
-touch DeepField_Project/telemetry/{__init__,osc_bridge}.py && \
-touch DeepField_Project/train_manager.py && \
-echo "Estrutura Bio-Inspirada SHA-256 Criada!"
-
-
-
-.
-├── core/                       # Motores Geométricos e Neurais
-│   ├── manifold_preper.py      # Conversor HDF5 de Alta Performance
-│   ├── model.py                # Arquitetura DeepGeometryNet (MXNet)
-│   ├── ricci_engine.py         # Motor de Curvatura de Ricci de Forman
-│   ├── oscillator.py           # Gerador de Ressonância Bio-Sináptica
-│   └── trainer.py              # Lógica de Treino (Huber Loss + Adam)
-├── data/                       # Armazenamento de Dados (HDF5 / CSV)
-│   ├── external_df.csv         # Dataset AIMO Original
-│   ├── geometry_data.h5        # Dataset Binário Comprimido
-│   └── latent_space/           # Checkpoints e Pesos da Rede
-├── telemetry/                  # Protocolos de Comunicação
-│   └── osc_bridge.py           # Ponte OSC (Python -> C++)
-├── train_manager.py            # Orquestrador Central do Sistema
-└── visualizer/                 # Monitor de Membrana Neural (C++)
-    └── menbrana_IA/            # Projeto OpenFrameworks (OF)
-        └── src/                # main.cpp, ofApp.cpp, ofApp.h
-
-
-🛠 Preparação do Ambiente (Conda + Pip)
-Execute a sequência exata abaixo para garantir a compatibilidade entre o legado MXNet e bibliotecas modernas de geometria:
-bash
+```bash
 # 1. Criação do Ambiente
 conda create -n deep_geometry python=3.10 -y
 conda activate deep_geometry
 
-# 2. Otimização Intel MKL (Essencial para MXNet)
-conda install -c intel mkl=2024.0.0 -y
-conda config --add channels https://software.repos.intel.com
-conda install -c https://software.repos.intel.com mkl=2024.0.0
+# 2. Motores de IA e Otimização Intel
+conda install pytorch torchvision torchaudio cpuonly -c pytorch -y
+conda config --add channels https://software.repos.intel.com/python/conda/
+conda config --add channels conda-forge
+conda install -c https://software.repos.intel.com/python/conda/ -c conda-forge mkl=2024.0.0
 
-# 3. Core Engine & Compatibilidade NumPy
+# 3. Dependências de Processamento e Geometria
 pip install mxnet==1.9.1 pandas numpy==1.23.5 scikit-learn joblib
-
-# 4. Processamento de Linguagem e Telemetria
-pip install torch --index-url https://download.pytorch.org
 pip install sentence-transformers umap-learn python-osc
+pip install geomstats GraphRicciCurvature networkx h5py kaggle
 
-# 5. Geometria Diferencial e Grafos
-pip install geomstats GraphRicciCurvature networkx h5py
+
 
 
 🚦 Sequência de Execução

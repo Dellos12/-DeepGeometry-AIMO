@@ -18,52 +18,64 @@ void ofApp::setup(){
 
 //--------------------------------------------------------------
 void ofApp::update(){
-     // 1. ROTAÇÃO E ESCALONAMENTO DO AMBIENTE
+     // 1. CINEMÁTICA DO AMBIENTE
     rotationY += 0.2f;
-    ofVec3f mainScale(360, 320, 360); // Volume da Membrana Neural
 
-    // 2. FÍSICA BIO-INSPIRADA (REPULSÃO E RESTRIÇÃO)
+    // 2. FÍSICA E RESTRIÇÃO HIPERBÓLICA (POINCARÉ)
     for(size_t i = 0; i < neurons.size(); i++){
-        // Loop de colisão/repulsão para evitar sobreposição de neurônios
         for(size_t j = i + 1; j < neurons.size(); j++){
-            ofVec3f dir = neurons[i].pos - neurons[j].pos;
-            float dist = dir.length();
-            // Se a distância for menor que 55, os neurônios se empurram
-            if(dist < 55 && dist > 0){
-                float f = (1.0 - dist/55.0) * 0.4f;
-                neurons[i].pos += dir.getNormalized() * f;
-                neurons[j].pos -= dir.getNormalized() * f;
+            glm::vec3 dir = neurons[i].pos - neurons[j].pos;
+            float dist = glm::length(dir);
+            if(dist < 55.0f && dist > 0.0f){
+                float f = (1.0f - dist/55.0f) * 0.4f;
+                neurons[i].pos += glm::normalize(dir) * f;
+                neurons[j].pos -= glm::normalize(dir) * f;
             }
         }
 
-        // Restrição Elipsoide: Mantém todos os neurônios dentro da "bolha" cerebral
-        float check = pow(neurons[i].pos.x/mainScale.x, 2) + 
-                      pow(neurons[i].pos.y/mainScale.y, 2) + 
-                      pow(neurons[i].pos.z/mainScale.z, 2);
-        
-        if(check > 1.0) {
-            // Puxa suavemente o neurônio de volta para o limite da membrana
-            neurons[i].pos *= 0.97; 
+        // BLOCO CORRIGIDO: Restrição de Poincaré usando funções globais GLM
+        float distFromCenter = glm::length(neurons[i].pos);
+        if(distFromCenter > hyperbolicRadius) {
+            neurons[i].pos = glm::normalize(neurons[i].pos) * (hyperbolicRadius * 0.98f); 
         }
     }
 
-    // 3. RECEPTOR OSC (PROCESSAMENTO DE DADOS DO PYTHON)
+    // 3. RECEPTOR OSC (PROCESSAMENTO DE DADOS)
     while(receiver.hasWaitingMessages()){
         ofxOscMessage m; 
         receiver.getNextMessage(m);
 
-        // Recebe posições X, Y, Z calculadas pelo Spring Layout do Python
         if(m.getAddress() == "/node/pos"){
             size_t id = (size_t)m.getArgAsInt(0);
             if(id >= neurons.size()) neurons.resize(id + 1);
             
-            // ofLerp garante que o movimento entre os problemas seja suave e orgânico
-            neurons[id].pos.x = ofLerp(neurons[id].pos.x, m.getArgAsFloat(1), 0.05);
-            neurons[id].pos.y = ofLerp(neurons[id].pos.y, m.getArgAsFloat(2), 0.05);
-            neurons[id].pos.z = ofLerp(neurons[id].pos.z, m.getArgAsFloat(3), 0.05);
+            glm::vec3 targetPos;
+            targetPos.x = m.getArgAsFloat(1);
+            targetPos.y = m.getArgAsFloat(2);
+            targetPos.z = m.getArgAsFloat(3);
+
+            // Interpolação suave para evitar saltos na membrana
+            neurons[id].pos.x = ofLerp(neurons[id].pos.x, targetPos.x, 0.08f);
+            neurons[id].pos.y = ofLerp(neurons[id].pos.y, targetPos.y, 0.08f);
+            neurons[id].pos.z = ofLerp(neurons[id].pos.z, targetPos.z, 0.08f);
         }
         
-        // Recebe a lista de conexões (Arestas) do Grafo de Ricci
+        if(m.getAddress() == "/node/geodesic"){
+            for(auto &n : neurons) n.isGeodesic = false;
+            geodesicPath.clear();
+
+            for(size_t k = 0; k < (size_t)m.getNumArgs(); k++){
+                int gId = m.getArgAsInt(k);
+                if(gId >= 0 && (size_t)gId < neurons.size()){
+                    neurons[gId].isGeodesic = true;
+                    geodesicPath.addVertex(neurons[gId].pos);
+                }
+            }
+            if(geodesicPath.size() > 2){
+                geodesicPath = geodesicPath.getSmoothed(3);
+            }
+        }
+
         if(m.getAddress() == "/node/edges"){
             size_t id = (size_t)m.getArgAsInt(0);
             if(id < neurons.size()){
@@ -74,95 +86,99 @@ void ofApp::update(){
             }
         }
 
-        // Recebe o Pulso do Oscillator.py (Batimento Cardíaco da IA)
-        if(m.getAddress() == "/brain/glow"){
-            brainGlow = ofLerp(brainGlow, m.getArgAsFloat(0), 0.1);
-        }
-
-        // Recebe o Nível de Erro (Loss) para mudar a cor da membrana
-        if(m.getAddress() == "/brain/error"){
-            // Se o erro for alto (> 0.5), a meta de cor vira Magenta, senão Azul Ciano
-            targetColor = (m.getArgAsFloat(0) > 0.5) ? ofColor(255, 10, 150) : ofColor(0, 200, 255);
-        }
+        if(m.getAddress() == "/brain/glow") brainGlow = ofLerp(brainGlow, m.getArgAsFloat(0), 0.1f);
+        if(m.getAddress() == "/brain/error") targetColor = (m.getArgAsFloat(0) > 0.5f) ? ofColor(255, 10, 150) : ofColor(0, 200, 255);
     }
-    
-    // Transição suave de cor entre estados (Normal vs Erro)
-    currentColor.lerp(targetColor, 0.05);    
+    currentColor.lerp(targetColor, 0.05f);    
+
+      
 }
 
 //--------------------------------------------------------------
-void ofApp::draw(){
-     ofEnableDepthTest(); // Habilita profundidade 3D
-    ofEnableBlendMode(OF_BLENDMODE_ADD); // Modo de brilho aditivo para luz intensa
+void ofApp::draw(){    
+ ofEnableDepthTest(); 
+    ofEnableBlendMode(OF_BLENDMODE_ADD); // Soma de luz para brilho Neon
     
     cam.begin();
-    ofRotateYDeg(rotationY); // Rotação harmônica do cérebro e da grade
+    ofRotateYDeg(rotationY); 
 
-    // 1. DESENHO DA "BANDEJA" (GRID DE BASE NO PEDESTAL)
-    ofPushMatrix();
-        ofTranslate(0, -350, 0); // Posiciona a grade abaixo do cérebro
-        ofRotateXDeg(90); // Deita a grade no plano horizontal
-        ofSetColor(currentColor, 60); // Cor azulada com transparência suave
-        ofDrawGridPlane(100, 20, false); 
-    ofPopMatrix();
+    float time = ofGetElapsedTimef();
+    float waveSpeed = time * 2.5f; // Velocidade da ressonância de 2.0Hz
 
-    // 2. DESENHO DAS ARESTAS (ESTÉTICA INSPIRADORA DE LINHAS DUPLAS)
-    ofSetLineWidth(1.0);
-    // Sincronização do pulso local do C++ com o batimento real do Python (brainGlow)
-    float localPulse = (sin(ofGetElapsedTimef() * 3.0) * 0.35) + 0.65; 
-    float finalPulse = localPulse * (brainGlow * 0.5 + 0.5);
+    // 1. REDOMA DE POINCARÉ (ESTRUTURA LÍMPIDA)
+    ofNoFill();
+    ofSetLineWidth(0.5f); // Espessura uniforme para toda a estrutura
+    ofSetColor(currentColor, 35); 
+    ofDrawSphere(0, 0, 0, 450); // Malha da esfera
+    
+    ofSetLineWidth(1.0f); // Apenas o horizonte de eventos um pouco mais nítido
+    ofSetColor(currentColor, 60);
+    ofDrawCircle(0, 0, 0, 450); 
+    ofFill();
+
+    // 2. GRAFO UNIFICADO (ESTÉTICA PLEXUS HAIRLINE)
+    ofSetLineWidth(0.5f); // <--- RIGOROSAMENTE UNIFORME
 
     for(size_t i = 0; i < neurons.size(); i++){
-        for(int nId : neurons[i].neighborIDs){
-            // Verifica se o ID do vizinho é válido
-            if(nId >= 0 && (size_t)nId < neurons.size()){
-                float dist = glm::distance(neurons[i].pos, neurons[nId].pos);
-                // Mapeia a transparência: conexões curtas brilham mais, longas somem
-                float alpha = ofMap(dist, 0, 250, 180, 0, true);
-                
-                // PRIMEIRA CAMADA: Pulsação dinâmica (Fibra Ótica)
-                ofSetColor(currentColor, alpha * finalPulse); 
-                ofDrawLine(neurons[i].pos, neurons[nId].pos);
+        // Cálculo do Pulso de Ressonância (Onda de Choque)
+        float distToCenter = glm::length(neurons[i].pos);
+        float ripple = sin(distToCenter * 0.05f - waveSpeed);
+        ripple = pow(max(0.0f, ripple), 4.0f); // Pulso agudo e futurista
 
-                // SEGUNDA CAMADA: Estrutura Sólida/Esmagada (O detalhe inspirador)
-                ofSetColor(currentColor, alpha * 0.4); 
-                ofDrawLine(neurons[i].pos, neurons[nId].pos);
+        for(int nId : neurons[i].neighborIDs){
+            if(nId >= 0 && (size_t)nId < neurons.size()){
+                float distEdge = glm::distance(neurons[i].pos, neurons[(size_t)nId].pos);
+                float alpha = ofMap(distEdge, 0, 250, 140, 0, true);
+                
+                if(alpha > 0){
+                    ofColor edgeColor = currentColor;
+                    
+                    // DESTAQUE POR LUMINOSIDADE (Não por espessura)
+                    // Se for geodésico (Dijkstra), o brilho é fixo e alto.
+                    // Se for comum, o brilho depende do pulso (Ripple).
+                    float highlight = (neurons[i].isGeodesic && neurons[(size_t)nId].isGeodesic) ? 0.8f : ripple;
+                    
+                    if(highlight > 0.2f) {
+                        // O branco "incandescente" substitui a necessidade de linhas grossas
+                        edgeColor.lerp(ofColor(255, 255, 255), highlight * 0.8f);
+                    }
+
+                    // Renderização final da aresta
+                    ofSetColor(edgeColor, alpha * (0.4f + highlight * 0.6f) * brainGlow);
+                    ofDrawLine(neurons[i].pos, neurons[(size_t)nId].pos);
+                }
             }
         }
-    }
 
-    // 3. DESENHO DOS NEURÔNIOS (PONTOS DE LUZ REATIVOS)
-    for(auto &n : neurons){
-        // Núcleo do Neurônio: Sólido e Intenso
-        ofSetColor(currentColor, 255);
-        ofDrawSphere(n.pos, 1.5);
+        // 3. NEURÔNIOS (ÁTOMOS DA TOPOLOGIA)
+        float topoStress = ofMap(distToCenter, 0, 450, 0, 1.0f);
         
-        // Aura Glow: Reage diretamente ao batimento do oscillator.py
-        ofSetColor(currentColor, 45 * brainGlow);
-        ofDrawSphere(n.pos, 4.5 * brainGlow); 
+        // Transição CROMÁTICA: Ciano (estável) -> Magenta (estresse/borda)
+        ofColor nodeColor = currentColor.getLerped(ofColor(255, 0, 180), topoStress);
+        
+        // Ativação visual por geodésica ou pulso
+        if(ripple > 0.8f || neurons[i].isGeodesic) {
+            nodeColor = ofColor(255, 255, 255); // Branco puro na ativação
+        }
+
+        // Núcleo central minimalista
+        ofSetColor(nodeColor, 220 * brainGlow);
+        ofDrawSphere(neurons[i].pos, 1.1f);
+        
+        // Aura Neon sutil
+        ofSetColor(nodeColor, 40 * brainGlow);
+        ofDrawSphere(neurons[i].pos, 3.0f);
     }
 
-    // 4. TRONCO DE DADOS (CONEXÃO VERTICAL COM A GRADE)
-    ofSetColor(currentColor, 40);
-    for(int i=0; i<40; i++){
-        // Linhas de "energia" que flutuam ao redor do eixo central
-        float x = ofSignedNoise(i, ofGetElapsedTimef()*0.1) * 200;
-        float z = ofSignedNoise(i+10, ofGetElapsedTimef()*0.1) * 200;
-        ofDrawLine(x, -350, z, x, 350, z);
-    }
-  
-    // 5. HUD - IDENTIFICAÇÃO DOS MÓDULOS NA TELA
-    ofSetColor(255, 220);
-    ofDrawBitmapString("BIO-SINAPTIC LINK: ACTIVE", 300, 100);
-    ofDrawBitmapString("core/model.py", 300, 120);
-    ofDrawBitmapString("core/ricci_engine.py", -450, -50);
-    ofDrawBitmapString("OSC PULSE: " + ofToString(brainGlow), -450, 250);
+    // 4. HUD DE ESTADO (TELEMETRIA VISUAL)
+    ofSetColor(255, 180);
+    ofDrawBitmapString("TOPOLOGY: HYPERBOLIC POINCARE DISK", -440, -310);
+    ofDrawBitmapString("RESONANCE: 2.0Hz", -440, -290);
+    ofDrawBitmapString("RICCI PLASTICITY: " + ofToString(brainGlow, 2), -440, -270);
 
     cam.end();
     ofDisableBlendMode();
-    ofDisableDepthTest();
-}
-
+}   
 
 //--------------------------------------------------------------
 void ofApp::exit(){

@@ -7,6 +7,8 @@
 struct Neuron {
     glm::vec3 pos;               // Posição no espaço 3D
     vector<int> neighborIDs;     // IDs dos neurônios conectados
+	bool isGeodesic = false;
+	float ricciCurvature = 0;
 };
 
 class ofApp : public ofBaseApp{
@@ -30,10 +32,17 @@ class ofApp : public ofBaseApp{
 		void dragEvent(ofDragInfo dragInfo) override;
 		void gotMessage(ofMessage msg) override;
 		
+		// No corpo da classe ofApp
+		float hyperbolicRadius = 450.0f; 
+		ofPolyline geodesicPath; // Para desenhar a "estrada" do Geomstats
+		float brainGlow = 0.5f;
+    	float rotationY = 0;
+
+
 		vector<Neuron> neurons;
     	ofEasyCam cam;
     
-		// ... dentro da class ofApp
+
 
 		// ... dentro da class ofApp
     float inferenceError;
@@ -43,14 +52,13 @@ class ofApp : public ofBaseApp{
     float repulsionStrength; // Força de afastamento entre neurônios
     float friction;          // Para o movimento não ser infinito e caótico
 
-		ofxOscReceiver receiver;
+	ofxOscReceiver receiver;
     
     
     // Variáveis que o compilador sentiu falta:
     float currentCurvature;
     float currentResonance;
-    float rotationY;
-	float brainGlow; 
+ 
 	float hue;            // Matiz atual
 	float targetHue;      // Matiz desejada pelo Python
 	float pulseVelocity;  // Velocidade do batimento
